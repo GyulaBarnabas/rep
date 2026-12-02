@@ -60,6 +60,7 @@ City *cities = NULL;
 City *lastCity = NULL;
 int cityCount = 0;
 
+// Trim-eli a beérkező szöveget, eltávolítva a szóközöket az elejéről és a végéről
 char *trim(char *text)
 {
     while (isspace((unsigned char)*text))
@@ -75,6 +76,7 @@ char *trim(char *text)
     return text;
 }
 
+// Nagybetűssé alakítját a beérkező szöveget
 void makeUppercase(char *text)
 {
     while (*text)
@@ -84,6 +86,7 @@ void makeUppercase(char *text)
     }
 }
 
+// Másoló függvény
 int copyText(char *to, int size, const char *from)
 {
     if (strlen(from) >= (size_t)size)
@@ -93,27 +96,29 @@ int copyText(char *to, int size, const char *from)
     return 1;
 }
 
+// A Beolvasott időt feldolgoza, ha a formátuma helyes
 int readTime(const char *text, char separator, int *hour, int *minute)
 {
     if (strlen(text) != 5 || text[2] != separator)
         return 0;
 
-    if (!isdigit((unsigned char)text[0]) ||
+    if (!isdigit((unsigned char)text[0]) || // itt nézi meg hogy szam e a beolvasott karakterek
         !isdigit((unsigned char)text[1]) ||
         !isdigit((unsigned char)text[3]) ||
         !isdigit((unsigned char)text[4]))
         return 0;
 
-    *hour = (text[0] - '0') * 10 + text[1] - '0';
-    *minute = (text[3] - '0') * 10 + text[4] - '0';
+    *hour = (text[0] - '0') * 10 + text[1] - '0';   // az óra kiolvasasa
+    *minute = (text[3] - '0') * 10 + text[4] - '0'; // a perc kiolvasasa
 
-    return *hour < 24 && *minute < 60;
+    return *hour < 24 && *minute < 60; //
 }
 
+// Ellenőrzi és feldolgozza a számot tartalmazó szöveget
 int readNumber(const char *text, long long *number)
 {
     char *end;
-    long long value = strtoll(text, &end, 10);
+    long long value = strtoll(text, &end, 10); // kiszedi a számot a szövegből a tízes számrendszerben
 
     if (text == end || *end != '\0')
         return 0;
@@ -122,6 +127,7 @@ int readNumber(const char *text, long long *number)
     return 1;
 }
 
+// Megkeresi a várost a láncolt városlistában
 City *findCity(const char *name)
 {
     City *city = cities;
@@ -137,65 +143,69 @@ City *findCity(const char *name)
     return NULL;
 }
 
+// Meglévő várost ad vissza, vagy létrehoz és hozzáad egy újat
 City *getCity(const char *name)
 {
-    City *city = findCity(name);
-    if (city != NULL)
+    City *city = findCity(name); // Meg keresi a várost a listában
+    if (city != NULL)            // van e olyna varos a listában
         return city;
 
-    city = calloc(1, sizeof(City));
+    city = calloc(1, sizeof(City)); // Ha nincs akkor létrehoz egy új várost, calloc-ot használ mert lefoglalja a memóriát és nullázza az értékeket
+
     if (city == NULL)
         return NULL;
 
-    if (!copyText(city->name, NAME_SIZE, name))
+    if (!copyText(city->name, NAME_SIZE, name)) // Elmenti a város nevét a struktúrába
     {
-        free(city);
-        return NULL;
+        free(city);  // Felszabadítja az átmeneti város struktúrát túl hosszú név esetén
+        return NULL; // A város létrehozása sikertelen
     }
 
-    city->index = cityCount;
-    cityCount++;
+    city->index = cityCount; // Megadja az új város sorszámát
+    cityCount++;             // Eggyel növeli a városok számát
 
-    if (lastCity == NULL)
-        cities = city;
+    if (lastCity == NULL) // Ellenőrzi, hogy ez az első város-e
+        cities = city;    // Az első város lesz a városlista kezdőeleme
     else
-        lastCity->next = city;
+        lastCity->next = city; // Az előző városhoz kapcsolja az új várost
 
-    lastCity = city;
-    return city;
+    lastCity = city; // Az új város lesz a városlista utolsó eleme
+    return city;     // Visszaadja a létrehozott városra mutató pointert
 }
 
+// Hozzáad egy új járatot a városhoz
 int addFlight(City *from, City *to, int hour, int minute,
               const char *code, int duration, long long price,
               const char *airline, const char *plane)
 {
-    Flight *flight = calloc(1, sizeof(Flight));
-    if (flight == NULL)
+    Flight *flight = calloc(1, sizeof(Flight)); // Lefoglalja egy járat struktúrájának memóriáját és kinullázza
+    if (flight == NULL)                         // Ellenőrzi, hogy sikerült-e a memóriát lefoglalni
         return 0;
 
-    flight->destination = to;
-    flight->hour = hour;
-    flight->minute = minute;
-    flight->duration = duration;
-    flight->price = price;
+    flight->destination = to;    // Megadja a járat célvárosára mutató pointert
+    flight->hour = hour;         // Elmenti az indulási órát
+    flight->minute = minute;     // Elmenti az indulási percet
+    flight->duration = duration; // Elmenti a menetidőt percben
+    flight->price = price;       // Elmenti a jegy árát
 
-    if (!copyText(flight->code, CODE_SIZE, code) ||
-        !copyText(flight->airline, AIRLINE_SIZE, airline) ||
-        !copyText(flight->plane, PLANE_SIZE, plane))
+    if (!copyText(flight->code, CODE_SIZE, code) ||          // Átmásolja a járatszámot
+        !copyText(flight->airline, AIRLINE_SIZE, airline) || // Átmásolja a légitársaság nevét
+        !copyText(flight->plane, PLANE_SIZE, plane))         // Átmásolja a repülőgéptípust
     {
         free(flight);
-        return 0;
+        return 0; 
     }
 
-    if (from->lastFlight == NULL)
-        from->flights = flight;
+    if (from->lastFlight == NULL) // Ellenőrzi hogy az indulási város első járata e
+        from->flights = flight;   // Az új járat lesz a város járatlistájának első eleme
     else
-        from->lastFlight->next = flight;
+        from->lastFlight->next = flight; // A korábbi utolsó járathoz kapcsolja az új járatot
 
-    from->lastFlight = flight;
+    from->lastFlight = flight; // Az új járat lesz a város járatlistájának utolsó eleme
     return 1;
 }
 
+// Felszabadítja az összes várost, járatot és a hozzájuk tartozó memóriát.
 void freeCities(void)
 {
     City *city = cities;
@@ -220,6 +230,7 @@ void freeCities(void)
     cityCount = 0;
 }
 
+// Beolvassa a fájl járatait, majd felépíti a város- és járatlistát.
 int loadFlights(const char *fileName)
 {
     FILE *file = fopen(fileName, "r");
@@ -233,11 +244,13 @@ int loadFlights(const char *fileName)
     int lineNumber = 0;
     int loaded = 0;
 
-    while (fgets(line, sizeof(line), file) != NULL)
+    // Soronként beolvassa és feldolgozza a fájl tartalmát.
+    while (fscanf(file, " %2047[^\n]%*c", line) == 1)
     {
         lineNumber++;
 
-        if (strchr(line, '\n') == NULL && !feof(file))
+        // Ha a szöveges mező maximális szélességig telt, a maradék sort kihagyjuk.
+        if (strlen(line) == LINE_SIZE - 1)
         {
             int character;
             while ((character = fgetc(file)) != '\n' && character != EOF)
@@ -248,10 +261,12 @@ int loadFlights(const char *fileName)
             continue;
         }
 
+        
         char *text = trim(line);
         if (*text == '\0' || *text == '#')
             continue;
 
+        // Szétválasztja a pontosvesszővel elválasztott mezőket.
         char *fields[8];
         int fieldCount = 1;
         fields[0] = text;
@@ -272,15 +287,13 @@ int loadFlights(const char *fileName)
             }
         }
 
-        if (fieldCount != 8)
-        {
-            printf("Hibas mezoszam a(z) %d. sorban, kihagyom.\n", lineNumber);
-            continue;
-        }
+       
 
+        // Mindegyik mező széleit megtisztítja a felesleges szóközektől.
         for (int i = 0; i < 8; i++)
             fields[i] = trim(fields[i]);
 
+        // Egységesíti a városnevek formáját nagybetűssé alakítással.
         makeUppercase(fields[0]);
         makeUppercase(fields[1]);
 
@@ -289,6 +302,7 @@ int loadFlights(const char *fileName)
         long long duration;
         long long price;
 
+        // Ellenőrzi a szöveghosszokat, az időt, az értékeket és a kötelező mezőket.
         if (strlen(fields[0]) >= NAME_SIZE ||
             strlen(fields[1]) >= NAME_SIZE ||
             strlen(fields[3]) >= CODE_SIZE ||
@@ -302,13 +316,15 @@ int loadFlights(const char *fileName)
             !readNumber(fields[5], &price) ||
             duration < 1 || duration > INT_MAX || price < 0)
         {
-            printf("Hibas adat a(z) %d. sorban, kihagyom.\n", lineNumber);
+            printf("Hibas adat a %d. sorban.\n", lineNumber);
             continue;
         }
 
+        // Megkeresi vagy létrehozza a kiindulási és célvárost.
         City *from = getCity(fields[0]);
         City *to = getCity(fields[1]);
 
+        // Memóriahiba vagy sikertelen járathozzáadás esetén megszakítja a beolvasást
         if (from == NULL || to == NULL ||
             !addFlight(from, to, hour, minute, fields[3],
                        (int)duration, price, fields[6], fields[7]))
@@ -321,41 +337,57 @@ int loadFlights(const char *fileName)
         loaded++;
     }
 
+    // Bezárja a fájlt, és sikeresen beolvasott járatok számával tér vissza
     fclose(file);
     printf("%d jarat beolvasva.\n", loaded);
     return 1;
 }
 
+// Kiszámítja a járat következő indulási időpontját az adott pillanathoz képest
 long long nextDeparture(Flight *flight, long long earliestTime)
 {
+    // A járat napi indulási idejét percekre alakítja
     long long timeToday = flight->hour * 60LL + flight->minute;
+
+    // Meghatározza, hogy az utazás melyik napján vagyunk
     long long day = earliestTime / MINUTES_IN_DAY;
+
+    // A járat indulási idejét az aktuális naphoz helyezi
     long long departure = day * MINUTES_IN_DAY + timeToday;
 
+    // Ha az indulás már elmúlt ugyanezt az időt a következő napon veszi figyelembe
     if (departure < earliestTime)
         departure += MINUTES_IN_DAY;
 
     return departure;
 }
 
+// Új útkeresési állapotot hoz létre, és felveszi a felszabadítandó állapotok közé
 State *newState(State **allStates, City *city, State *previous,
                 Flight *flight, long long departure, long long arrival)
 {
+    // Lefoglalja az útkeresési állapothoz szükséges memóriát
     State *state = malloc(sizeof(State));
     if (state == NULL)
         return NULL;
 
+    // Elmenti az állapot városát, előző lépését és a használt járatot
     state->city = city;
     state->previous = previous;
     state->flight = flight;
+
+    // Rögzíti az indulási és érkezési időt
     state->departure = departure;
     state->arrival = arrival;
+
+    // Az új állapotot a későbbi felszabadításhoz tartott lánc elejére illeszti
     state->nextAllocated = *allStates;
     *allStates = state;
 
     return state;
 }
 
+// Felszabadítja az útkeresés során lefoglalt összes állapotot
 void freeStates(State *state)
 {
     while (state != NULL)
@@ -366,6 +398,7 @@ void freeStates(State *state)
     }
 }
 
+// Felszabadítja a megtalált útvonal elemeit.
 void freePath(PathPart *path)
 {
     while (path != NULL)
@@ -376,7 +409,8 @@ void freePath(PathPart *path)
     }
 }
 
-int findRoute(City *start, City *goal, long long startTime, PathPart **path)
+// Szintekre bontva megkeresi a legkorábbi érkezést biztosító útvonalat
+int bfs(City *start, City *goal, long long startTime, PathPart **path)
 {
     *path = NULL;
 
@@ -384,6 +418,7 @@ int findRoute(City *start, City *goal, long long startTime, PathPart **path)
     State **next = calloc(cityCount, sizeof(State *));
     State *allStates = NULL;
 
+    // Ha nem sikerült az egyik lefoglalása, hibát jelezünk
     if (current == NULL || next == NULL)
     {
         free(current);
@@ -391,6 +426,7 @@ int findRoute(City *start, City *goal, long long startTime, PathPart **path)
         return -1;
     }
 
+    // Létrehozzuk a kezdőállapotot a megadott indulási időponttal
     State *first = newState(&allStates, start, NULL, NULL, startTime, startTime);
     if (first == NULL)
     {
@@ -399,23 +435,28 @@ int findRoute(City *start, City *goal, long long startTime, PathPart **path)
         return -1;
     }
 
+    // A kezdővárost beállítjuk a jelenlegi szint táblájában
     current[start->index] = first;
     State *result = NULL;
 
+    // Szintenként terjesztjük a keresést: minden lépés egy új járatot jelent
     for (int level = 1; level < cityCount; level++)
     {
         memset(next, 0, cityCount * sizeof(State *));
         int any = 0;
 
+        // Végignézzük az összes város jelenlegi legjobb állapotát
         for (int i = 0; i < cityCount; i++)
         {
             State *state = current[i];
             if (state == NULL)
                 continue;
 
+            // Minden induló járatot megvizsgálunk az aktuális városból
             Flight *flight = state->city->flights;
             while (flight != NULL)
             {
+                // Átszállás előtt hozzáadjuk az átszállási várakozást
                 long long earliestTime = state->arrival;
                 if (state != first)
                     earliestTime += CHANGE_TIME;
@@ -424,6 +465,7 @@ int findRoute(City *start, City *goal, long long startTime, PathPart **path)
                 long long arrival = departure + flight->duration;
                 int destinationIndex = flight->destination->index;
 
+                // Csak akkor cserélünk állapotot, ha a korábbi érkezést ad a célvárosba
                 if (next[destinationIndex] == NULL ||
                     arrival < next[destinationIndex]->arrival)
                 {
@@ -445,20 +487,24 @@ int findRoute(City *start, City *goal, long long startTime, PathPart **path)
             }
         }
 
+        // Ha a cél elérhető ezen a szinten, ezt az útvonalat választjuk
         if (next[goal->index] != NULL)
         {
             result = next[goal->index];
             break;
         }
 
+        // Nincs több új állapot, ezért az útkeresés nem folytatható
         if (!any)
             break;
 
+        // Felcseréljük a táblákat, hogy a következő szint új lépéseket kezdjen
         State **temporary = current;
         current = next;
         next = temporary;
     }
 
+    // A találat állapotából visszafelé felépítjük a tényleges útvonalat
     if (result != NULL)
     {
         State *state = result;
@@ -466,6 +512,7 @@ int findRoute(City *start, City *goal, long long startTime, PathPart **path)
         while (state->previous != NULL)
         {
             PathPart *part = malloc(sizeof(PathPart));
+            // Útvonalelem foglalása sikertelen, ezért felszabadítunk és hibát jelezünk
             if (part == NULL)
             {
                 freePath(*path);
@@ -490,12 +537,14 @@ int findRoute(City *start, City *goal, long long startTime, PathPart **path)
     free(next);
     freeStates(allStates);
 
+    // A cél nem volt elérhető, vagy sikeres útvonalat találtunk.
     if (result == NULL)
         return 0;
 
     return 1;
 }
 
+// Időtartamot órában, percben és napeltolódásban ír ki
 void printTime(long long minutes)
 {
     printf("%02lld:%02lld (nap +%lld)",
@@ -504,6 +553,7 @@ void printTime(long long minutes)
            minutes / MINUTES_IN_DAY);
 }
 
+// Percben megadott időtartamot emberi olvasásra alkalmas formában ír ki
 void printDuration(long long minutes)
 {
     long long hours = minutes / 60;
@@ -517,6 +567,7 @@ void printDuration(long long minutes)
         printf("%lld ora %lld perc", hours, extraMinutes);
 }
 
+// Kiírja a teljes útvonalat, az átállásokat, az árakat és az időadatokat.
 void printRoute(City *start, City *goal, PathPart *path, long long startTime)
 {
     int flightCount = 0;
@@ -529,9 +580,11 @@ void printRoute(City *start, City *goal, PathPart *path, long long startTime)
     printf("\nIndulas: %s\n", start->name);
     printf("Erkezes: %s\n", goal->name);
 
+    // Megszámolja, hány járatból áll az útvonal
     for (PathPart *part = path; part != NULL; part = part->next)
         flightCount++;
 
+    // Egy járat esetén közvetlen, több járat esetén átállások szerint írja ki
     if (flightCount == 1)
         printf("Atallasok szama: Kozvetlen jarat\n");
     else
@@ -539,6 +592,7 @@ void printRoute(City *start, City *goal, PathPart *path, long long startTime)
 
     puts("-----------------------------------------------------------------------");
 
+    // Soronként kiírja az útvonal minden járatának adatait
     for (PathPart *part = path; part != NULL; part = part->next)
     {
         Flight *flight = part->flight;
@@ -558,12 +612,14 @@ void printRoute(City *start, City *goal, PathPart *path, long long startTime)
         printf("\n Jegyar: %lld Ft\n", flight->price);
         puts("-----------------------------------------------------------------------");
 
+        // Hozzáadja az aktuális járat menetidejét és árát a végösszeghez
         totalFlightTime += flight->duration;
         totalPrice += flight->price;
         previousArrival = part->arrival;
         lastArrival = part->arrival;
     }
 
+    // Kiírja a repülési időt, teljes utazási időt és teljes költséget
     printf("Teljes repulesi ido: ");
     printDuration(totalFlightTime);
     printf("\nTeljes utazasi ido: ");
@@ -571,20 +627,21 @@ void printRoute(City *start, City *goal, PathPart *path, long long startTime)
     printf("\nTeljes koltseg: %lld Ft\n", totalPrice);
 }
 
+// Kérdést ír ki, majd egy sort beolvas és ellenőrzött formára tisztít
 int readLine(const char *question, char *text, int size)
 {
     printf("%s", question);
 
-    if (fgets(text, size, stdin) == NULL)
+    char format[32];
+    snprintf(format, sizeof(format), " %%%d[^\\n]", size - 1);
+
+    if (scanf(format, text) != 1)
         return 0;
 
-    if (strchr(text, '\n') == NULL && !feof(stdin))
+    // Kitörli a sor maradékát, így az új beolvasás nem ragad fenn az előző sorból.
+    int character;
+    while ((character = getchar()) != '\n' && character != EOF)
     {
-        int character;
-        while ((character = getchar()) != '\n' && character != EOF)
-        {
-        }
-        return 0;
     }
 
     char *cleanText = trim(text);
@@ -593,6 +650,7 @@ int readLine(const char *question, char *text, int size)
 
     return 1;
 }
+
 
 int main(int argc, char *argv[])
 {
@@ -643,7 +701,7 @@ int main(int argc, char *argv[])
 
         if (start == NULL || goal == NULL)
         {
-            printf("Az egyik varos nem szerepel az adatokban.\n");
+            printf("Az egyik varos nem szerepel az adatok kozott.\n");
             continue;
         }
 
@@ -653,7 +711,7 @@ int main(int argc, char *argv[])
             continue;
         }
 
-        if (!readLine("Utazas kezdete (HH MM): ", timeText, sizeof(timeText)))
+        if (!readLine("Utazas kezdete (ORA PERC): ", timeText, sizeof(timeText)))
         {
             printf("Hibas bemenet.\n");
             continue;
@@ -663,13 +721,13 @@ int main(int argc, char *argv[])
         int minute;
         if (!readTime(timeText, ' ', &hour, &minute))
         {
-            printf("Hibas idopont. Pelda: 06 00\n");
+            printf("Hibas idopont. Pelda: 06 20\n");
             continue;
         }
 
         long long startTime = hour * 60LL + minute;
         PathPart *path = NULL;
-        int answer = findRoute(start, goal, startTime, &path);
+        int answer = bfs(start, goal, startTime, &path);
 
         if (answer == -1)
         {
@@ -687,7 +745,7 @@ int main(int argc, char *argv[])
         }
 
         printf("\nNyomj ENTER-t a folytatashoz...");
-        fgets(choice, sizeof(choice), stdin);
+        scanf("%*c");
     }
 
     freeCities();
